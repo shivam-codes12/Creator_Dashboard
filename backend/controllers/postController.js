@@ -186,7 +186,19 @@ export const getPostContentController = async (req, res) => {
 // Delete Post
 export const deletePostController = async (req, res) => {
   try {
-    await Post.findByIdAndDelete(req.params.pid);
+    const post = await Post.findById(req.params.pid);
+    if (!post) {
+      return res.status(404).send({ success: false, message: "Post not found" });
+    }
+
+    if (post.user.toString() !== req.user._id.toString()) {
+      return res.status(403).send({
+        success: false,
+        message: "Not authorized to delete this post",
+      });
+    }
+
+    await post.deleteOne();
     res.status(200).send({ success: true, message: "Post deleted" });
   } catch (error) {
     res

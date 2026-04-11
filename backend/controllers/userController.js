@@ -187,7 +187,7 @@ export const completeProfile = async (req, res) => {
     }
 
     try {
-      const user = await User.findById(fields.userId);
+      const user = await User.findById(req.user.id);
 
       if (!user) return res.status(404).json({ msg: "User not found" });
       // Update bio

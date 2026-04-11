@@ -4,6 +4,11 @@ import Conversation from "../models/ConversationModel.js";
 export const getConversations = async (req, res) => {
   try {
     const userId = req.params.userId;
+    const authUserId = req.user?._id?.toString();
+
+    if (!authUserId || authUserId !== userId) {
+      return res.status(403).json({ message: "Access denied" });
+    }
 
     const conversations = await Conversation.find({
       participants: { $in: [userId] },
