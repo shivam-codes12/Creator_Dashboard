@@ -4,11 +4,33 @@ import MessagesModel from "../models/MessagesModel.js";
 // Send a new message
 export const sendMessage = async (req, res) => {
   try {
-    const { conversationId, sender, text } = req.body;
+    const { conversationId, text } = req.body;
+    const sender = req.user?._id;
+
+    if (!conversationId || !text?.trim()) {
+      return res
+        .status(400)
+        .json({ message: "conversationId and text are required" });
+    }
+
+    const conversation = await Conversation.findById(conversationId).select(
+      "participants"
+    );
+    if (!conversation) {
+      return res.status(404).json({ message: "Conversation not found" });
+    }
+
+    const isParticipant = conversation.participants.some(
+      (participantId) => participantId.toString() === sender.toString()
+    );
+    if (!isParticipant) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+
     const newMessage = new MessagesModel({
       conversationId,
       sender,
-      text,
+      text: text.trim(),
     });
     await newMessage.save();
 
@@ -27,7 +49,22 @@ export const sendMessage = async (req, res) => {
 export const getMessages = async (req, res) => {
   try {
     const { conversationId } = req.params;
+    const authUserId = req.user?._id;
     let { page, limit } = req.query;
+
+    const conversation = await Conversation.findById(conversationId).select(
+      "participants"
+    );
+    if (!conversation) {
+      return res.status(404).json({ message: "Conversation not found" });
+    }
+
+    const isParticipant = conversation.participants.some(
+      (participantId) => participantId.toString() === authUserId.toString()
+    );
+    if (!isParticipant) {
+      return res.status(403).json({ message: "Access denied" });
+    }
 
     // Defaults
     page = parseInt(page) || 1;
